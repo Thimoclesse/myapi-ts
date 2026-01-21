@@ -1,0 +1,21 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: myapi-ts
+  labels:
+    app: myapi-ts
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: myapi-ts
+  template:
+    metadata:
+      labels:
+        app: myapi-ts
+    spec:
+      containers:
+        - name: myapi-ts
+          image: thimoclesse/myapi-ts:latest
+          ports:
+            - containerPort: 8080
