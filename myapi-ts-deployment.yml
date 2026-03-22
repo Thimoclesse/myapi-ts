@@ -19,3 +19,6 @@ spec:
           image: thimoclesse/myapi-ts:latest
           ports:
             - containerPort: 8080
+          env:
+            - name: SERVICE2_URL
+              value: "http://myapi-service2:8081"

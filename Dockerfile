@@ -2,11 +2,13 @@ FROM node:20-alpine
 
 WORKDIR /app
 
-COPY package*.json ./
+COPY package*.json tsconfig.json ./
+RUN npm install
 
-RUN npm install --production
+COPY src ./src
+COPY public ./public
 
-COPY dist ./dist
+RUN npm run build
 
 EXPOSE 8080
 

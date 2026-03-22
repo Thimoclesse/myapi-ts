@@ -1,17 +1,33 @@
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
-  name: myapi-ts-ingress
+  name: myapi-ingress
   annotations:
-    nginx.ingress.kubernetes.io/rewrite-target: /
+    nginx.ingress.kubernetes.io/rewrite-target: /$2
 spec:
   ingressClassName: nginx
   rules:
     - host: myapi-ts.info
       http:
         paths:
-          - path: /
-            pathType: Prefix
+          # Orders → Service 2 (avec BDD PostgreSQL)
+          - path: /api/order(/|$)(.*)
+            pathType: ImplementationSpecific
+            backend:
+              service:
+                name: myapi-service2
+                port:
+                  number: 8081
+          - path: /api/orders(/|$)(.*)
+            pathType: ImplementationSpecific
+            backend:
+              service:
+                name: myapi-service2
+                port:
+                  number: 8081
+          # Tout le reste → Service 1 (frontend + menu)
+          - path: /()(.*)
+            pathType: ImplementationSpecific
             backend:
               service:
                 name: myapi-ts

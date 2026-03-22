@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>McDo — Commander</title>
+  <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: #f5f0e8;
+      min-height: 100vh;
+    }
+
+    header {
+      background: #DA291C;
+      color: white;
+      padding: 0 32px;
+      height: 64px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      box-shadow: 0 2px 8px rgba(0,0,0,.25);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    header .logo { font-size: 2rem; line-height: 1; }
+    header h1 { font-size: 1.3rem; font-weight: 700; letter-spacing: .5px; }
+    header .cart-btn {
+      margin-left: auto;
+      background: #FFC72C;
+      color: #1a1a1a;
+      border: none;
+      border-radius: 24px;
+      padding: 8px 20px;
+      font-weight: 700;
+      font-size: .9rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: background .15s;
+    }
+    header .cart-btn:hover { background: #ffda6a; }
+    .cart-count {
+      background: #DA291C;
+      color: white;
+      border-radius: 50%;
+      width: 22px;
+      height: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: .75rem;
+      font-weight: 800;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr 360px;
+      gap: 0;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 32px 24px;
+      align-items: start;
+    }
+
+    .menu-section h2 {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #555;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin: 24px 0 12px;
+    }
+    .menu-section h2:first-child { margin-top: 0; }
+
+    .menu-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 14px;
+      margin-bottom: 8px;
+    }
+
+    .menu-card {
+      background: white;
+      border-radius: 14px;
+      padding: 16px 14px;
+      cursor: pointer;
+      border: 2px solid transparent;
+      transition: border-color .15s, transform .1s, box-shadow .15s;
+      user-select: none;
+    }
+    .menu-card:hover {
+      border-color: #FFC72C;
+      transform: translateY(-2px);
+      box-shadow: 0 4px 16px rgba(0,0,0,.1);
+    }
+    .menu-card.added { border-color: #DA291C; }
+    .menu-card .emoji { font-size: 2.2rem; display: block; margin-bottom: 8px; }
+    .menu-card .item-name { font-weight: 600; font-size: .9rem; color: #1a1a1a; }
+    .menu-card .item-cal  { font-size: .75rem; color: #999; margin-top: 2px; }
+    .menu-card .item-price { font-size: 1rem; font-weight: 800; color: #DA291C; margin-top: 8px; }
+
+    .cart {
+      background: white;
+      border-radius: 16px;
+      padding: 20px;
+      position: sticky;
+      top: 88px;
+      box-shadow: 0 4px 20px rgba(0,0,0,.08);
+    }
+    .cart h2 { font-size: 1.1rem; font-weight: 700; margin-bottom: 16px; }
+
+    .cart-empty {
+      text-align: center;
+      color: #bbb;
+      padding: 32px 0;
+      font-size: .9rem;
+    }
+
+    .cart-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid #f0f0f0;
+    }
+    .cart-item .ci-emoji { font-size: 1.4rem; }
+    .cart-item .ci-info { flex: 1; }
+    .cart-item .ci-name  { font-size: .88rem; font-weight: 600; }
+    .cart-item .ci-price { font-size: .8rem; color: #888; }
+    .ci-qty { display: flex; align-items: center; gap: 6px; }
+    .qty-btn {
+      background: #f5f0e8;
+      border: none;
+      border-radius: 50%;
+      width: 26px;
+      height: 26px;
+      font-size: 1rem;
+      cursor: pointer;
+      font-weight: 700;
+      line-height: 1;
+      transition: background .1s;
+    }
+    .qty-btn:hover { background: #FFC72C; }
+    .qty-num { font-weight: 700; font-size: .9rem; min-width: 16px; text-align: center; }
+
+    .cart-total {
+      display: flex;
+      justify-content: space-between;
+      font-weight: 800;
+      font-size: 1.05rem;
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 2px solid #f0f0f0;
+    }
+
+    .order-btn {
+      width: 100%;
+      background: #DA291C;
+      color: white;
+      border: none;
+      border-radius: 12px;
+      padding: 14px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 14px;
+      transition: background .15s, transform .1s;
+    }
+    .order-btn:hover:not(:disabled) { background: #b82217; transform: translateY(-1px); }
+    .order-btn:disabled { background: #ccc; cursor: not-allowed; transform: none; }
+
+    .overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,.5);
+      z-index: 200;
+      align-items: center;
+      justify-content: center;
+    }
+    .overlay.visible { display: flex; }
+    .modal {
+      background: white;
+      border-radius: 20px;
+      padding: 36px 32px;
+      max-width: 400px;
+      width: 90%;
+      text-align: center;
+      animation: slideUp .25s ease;
+    }
+    @keyframes slideUp {
+      from { transform: translateY(30px); opacity: 0; }
+      to   { transform: translateY(0);    opacity: 1; }
+    }
+    .modal .big-emoji { font-size: 4rem; margin-bottom: 12px; display: block; }
+    .modal h2 { font-size: 1.4rem; color: #DA291C; margin-bottom: 8px; }
+    .modal .order-num {
+      font-size: 3rem;
+      font-weight: 900;
+      color: #FFC72C;
+      text-shadow: 0 2px 0 #b8860b;
+      margin: 8px 0;
+    }
+    .modal p { color: #666; font-size: .95rem; margin-bottom: 6px; }
+    .modal .time-badge {
+      display: inline-block;
+      background: #fff3cd;
+      color: #856404;
+      border-radius: 20px;
+      padding: 6px 16px;
+      font-weight: 700;
+      margin: 12px 0 20px;
+    }
+    .modal .close-btn {
+      background: #DA291C;
+      color: white;
+      border: none;
+      border-radius: 12px;
+      padding: 12px 32px;
+      font-size: .95rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .modal .close-btn:hover { background: #b82217; }
+
+    .loading { text-align: center; color: #aaa; padding: 48px; font-size: .95rem; }
+
+    @media (max-width: 768px) {
+      .layout { grid-template-columns: 1fr; }
+      .cart { position: static; }
+    }
+  </style>
+</head>
+<body>
+
+<div id="app">
+  <!-- Header -->
+  <header>
+    <span class="logo">M</span>
+    <h1>McDo — Commander</h1>
+    <button class="cart-btn" @click="scrollToCart">
+      🛒 Mon panier
+      <span class="cart-count">{{ totalItems }}</span>
+    </button>
+  </header>
+
+  <!-- Main layout -->
+  <div class="layout">
+
+    <!-- Menu -->
+    <div class="menu-section">
+      <div v-if="loading" class="loading">Chargement du menu…</div>
+
+      <template v-for="(catItems, catKey) in groupedMenu" :key="catKey">
+        <h2>{{ categoryLabel(catKey) }}</h2>
+        <div class="menu-grid">
+          <div
+            v-for="item in catItems"
+            :key="item.id"
+            class="menu-card"
+            :class="{ added: flashIds.includes(item.id) }"
+            @click="addToCart(item)"
+          >
+            <span class="emoji">{{ item.emoji }}</span>
+            <div class="item-name">{{ item.name }}</div>
+            <div class="item-cal">{{ item.calories }} kcal</div>
+            <div class="item-price">{{ item.price.toFixed(2) }} €</div>
+          </div>
+        </div>
+      </template>
+    </div>
+
+    <!-- Cart -->
+    <div class="cart" id="cart">
+      <h2>🛒 Mon panier</h2>
+
+      <div v-if="cartEntries.length === 0" class="cart-empty">
+        Votre panier est vide.<br/>Ajoutez des articles !
+      </div>
+
+      <template v-else>
+        <div class="cart-item" v-for="entry in cartEntries" :key="entry.item.id">
+          <span class="ci-emoji">{{ entry.item.emoji }}</span>
+          <div class="ci-info">
+            <div class="ci-name">{{ entry.item.name }}</div>
+            <div class="ci-price">{{ (entry.item.price * entry.quantity).toFixed(2) }} €</div>
+          </div>
+          <div class="ci-qty">
+            <button class="qty-btn" @click="changeQty(entry.item.id, -1)">−</button>
+            <span class="qty-num">{{ entry.quantity }}</span>
+            <button class="qty-btn" @click="changeQty(entry.item.id, +1)">+</button>
+          </div>
+        </div>
+
+        <div class="cart-total">
+          <span>Total</span>
+          <span>{{ total.toFixed(2).replace('.', ',') }} €</span>
+        </div>
+      </template>
+
+      <button
+        class="order-btn"
+        :disabled="cartEntries.length === 0 || ordering"
+        @click="placeOrder"
+      >
+        {{ ordering ? 'Envoi…' : 'Commander' }}
+      </button>
+    </div>
+  </div>
+
+  <!-- Confirmation modal -->
+  <div class="overlay" :class="{ visible: confirmedOrder }">
+    <div class="modal" v-if="confirmedOrder">
+      <span class="big-emoji">🎉</span>
+      <h2>Commande reçue !</h2>
+      <p>Votre numéro de commande</p>
+      <div class="order-num">{{ String(confirmedOrder.orderNumber).padStart(3, '0') }}</div>
+      <p>Temps d'attente estimé</p>
+      <div class="time-badge">{{ confirmedOrder.estimatedMinutes }} min</div>
+      <p style="font-size:.85rem;color:#999;margin-bottom:20px;">
+        {{ confirmedOrder.items.map(e => `${e.quantity}× ${e.item.name}`).join(' · ') }}
+      </p>
+      <button class="close-btn" @click="resetOrder">Nouvelle commande</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const { createApp, ref, computed, reactive } = Vue;
+
+createApp({
+  setup() {
+    const menu    = ref([]);
+    const loading = ref(true);
+    const cart    = reactive({});   // { [itemId]: { item, quantity } }
+    const flashIds  = ref([]);
+    const ordering  = ref(false);
+    const confirmedOrder = ref(null);
+
+    const LABELS = {
+      burger:  '🍔 Burgers',
+      side:    '🍟 À côté',
+      drink:   '🥤 Boissons',
+      dessert: '🍦 Desserts',
+    };
+    const categoryLabel = (key) => LABELS[key] ?? key;
+
+    // Group menu by category preserving order
+    const groupedMenu = computed(() => {
+      const groups = {};
+      for (const item of menu.value) {
+        if (!groups[item.category]) groups[item.category] = [];
+        groups[item.category].push(item);
+      }
+      return groups;
+    });
+
+    const cartEntries = computed(() =>
+      Object.values(cart).filter(e => e.quantity > 0)
+    );
+
+    const totalItems = computed(() =>
+      cartEntries.value.reduce((s, e) => s + e.quantity, 0)
+    );
+
+    const total = computed(() =>
+      cartEntries.value.reduce((s, e) => s + e.item.price * e.quantity, 0)
+    );
+
+    async function loadMenu() {
+      const res  = await fetch('/api/menu');
+      menu.value = await res.json();
+      loading.value = false;
+    }
+
+    function addToCart(item) {
+      if (cart[item.id]) {
+        cart[item.id].quantity++;
+      } else {
+        cart[item.id] = { item, quantity: 1 };
+      }
+      // Flash animation
+      flashIds.value.push(item.id);
+      setTimeout(() => {
+        flashIds.value = flashIds.value.filter(id => id !== item.id);
+      }, 300);
+    }
+
+    function changeQty(id, delta) {
+      if (!cart[id]) return;
+      cart[id].quantity += delta;
+      if (cart[id].quantity <= 0) delete cart[id];
+    }
+
+    async function placeOrder() {
+      ordering.value = true;
+      const items = cartEntries.value.map(e => ({ id: e.item.id, quantity: e.quantity }));
+      try {
+        const res = await fetch('/api/order', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ items }),
+        });
+        confirmedOrder.value = await res.json();
+      } catch {
+        alert('Erreur lors de la commande. Réessayez.');
+      }
+      ordering.value = false;
+    }
+
+    function resetOrder() {
+      confirmedOrder.value = null;
+      for (const key of Object.keys(cart)) delete cart[key];
+    }
+
+    function scrollToCart() {
+      document.getElementById('cart').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    loadMenu();
+
+    return {
+      menu, loading, cart, flashIds, ordering, confirmedOrder,
+      groupedMenu, cartEntries, totalItems, total,
+      categoryLabel, addToCart, changeQty, placeOrder, resetOrder, scrollToCart,
+    };
+  }
+}).mount('#app');
+</script>
+</body>
+</html>
